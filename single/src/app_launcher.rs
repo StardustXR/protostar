@@ -1,7 +1,9 @@
 use protostar::application::Application;
 use stardust_xr_asteroids::{Context, CustomElement, ValidState};
 use stardust_xr_fusion::{
-	Error as NodeError, client::FrameInfo, spatial::{Spatial, SpatialExt as _, SpatialRef, Transform}
+	Error as NodeError,
+	client::FrameInfo,
+	spatial::{PartialTransform, Spatial, SpatialExt as _, SpatialRef, Transform},
 };
 use std::fmt::Debug;
 
@@ -30,7 +32,10 @@ impl<State: ValidState> CustomElement<State> for AppLauncher<State> {
 			Transform::IDENTITY,
 		)
 		.await?;
-		spatial.set_relative_transform(info.parent_space, Transform::from_translation([0.0; 3]))?;
+		spatial.set_relative_transform(
+			info.parent_space,
+			PartialTransform::from_translation([0.0; 3]),
+		)?;
 		Ok((spatial, spatial_ref, false))
 	}
 
