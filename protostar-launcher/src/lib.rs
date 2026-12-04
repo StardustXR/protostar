@@ -2,7 +2,7 @@
 mod systemd_launching;
 use std::{
 	os::unix::process::CommandExt as _,
-	process::{Command, Stdio, exit},
+	process::{Command, Stdio},
 };
 
 use nix::unistd::{ForkResult, setsid};
@@ -39,20 +39,21 @@ async fn double_fork_launch(
 	let mut exec = exec.into_iter();
 	let Some(bin) = exec.next() else { return };
 	unsafe {
-		if let ForkResult::Child = nix::unistd::fork().expect("fork died???? how?????") {
-			let _ = Command::new(bin)
-				.args(exec)
-				.stdin(Stdio::null())
-				.stdout(Stdio::null())
-				.stderr(Stdio::null())
-				.envs(connection_env)
-				.pre_exec(|| {
-					_ = setsid();
-					Ok(())
-				})
-				.spawn()
-				.expect("Failed to start child process");
-			exit(0);
-		}
+		let _ = Command::new(bin)
+			.args(exec)
+			.stdin(Stdio::null())
+			.stdout(Stdio::null())
+			.stderr(Stdio::null())
+			.envs(connection_env)
+			.pre_exec(|| {
+				setsid()?;
+				match nix::unistd::fork()? {
+					ForkResult::Parent { .. } => nix::libc::_exit(0),
+					ForkResult::Child => Ok(()),
+				}
+			})
+			.spawn()
+			.expect("Failed to start child process")
+			.wait();
 	}
 }
