@@ -74,9 +74,8 @@ impl ClientState for HexagonLauncher {
 			.filter_map(|d| DesktopFile::parse(d).ok())
 			.filter(|d| !d.no_display() && !d.hidden())
 			.filter(|d| {
-				d.only_show_in().is_none()
-					|| d.only_show_in()
-						.is_some_and(|v| v.contains(&current_desktop.as_str()))
+				d.only_show_in()
+					.is_none_or(|v| current_desktop.split(':').any(|c| v.contains(&c)))
 			})
 			.filter_map(|d| App::new(d).ok())
 			.collect();
